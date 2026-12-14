@@ -161,8 +161,8 @@ export function makeMealMind(config, ctx) {
     if (!ctx.settings || !ctx.gemini) return { ok: false, error: 'AI is not configured.' };
     const key = ctx.settings.getKey() || '';
     if (!key) return { ok: false, error: 'No API key. Add your key in Settings first.' };
-    if (!aiLimit.canUse()) {
-      return { ok: false, error: 'AI limit reached for this month (up to ' + aiLimit.max + '). Pro removes the limit \u2014 coming soon.' };
+    if (!ctx.pro.isPro() && !aiLimit.canUse()) {
+      return { ok: false, error: 'AI limit reached for this month (up to ' + aiLimit.max + '). Pro removes the limit.' };
     }
     const dataUrl = await fileToDataUrl(file);
     const b64 = String(dataUrl).split(',')[1] || '';
@@ -182,8 +182,8 @@ export function makeMealMind(config, ctx) {
     if (!ctx.settings || !ctx.gemini) return { ok: false, error: 'AI is not configured.' };
     const key = ctx.settings.getKey() || '';
     if (!key) return { ok: false, error: 'No API key. Add your key in Settings first.' };
-    if (!aiLimit.canUse()) {
-      return { ok: false, error: 'AI limit reached for this month (up to ' + aiLimit.max + '). Pro removes the limit \u2014 coming soon.' };
+    if (!ctx.pro.isPro() && !aiLimit.canUse()) {
+      return { ok: false, error: 'AI limit reached for this month (up to ' + aiLimit.max + '). Pro removes the limit.' };
     }
     const r = await ctx.gemini.extract(text, { apiKey: key, provider: 'gemini' });
     if (!r.ok) return r;
@@ -341,7 +341,7 @@ export function makeMealMind(config, ctx) {
       '<div class="panel narrow">' +
         '<h2>Recipes</h2>' +
         '<div class="row between"><p class="muted small" data-x="limits"></p>' +
-        '<button class="ghost" data-x="upgrade" disabled title="Paddle checkout is configured at release">Upgrade to Pro ($14.99) \u2014 coming soon</button></div>' +
+        '<button class="ghost" data-x="upgrade">Upgrade to Pro ($14.99)</button></div>' +
       '</div>' +
       '<div class="panel narrow add-form">' +
         '<h3>New recipe</h3>' +
@@ -368,6 +368,8 @@ export function makeMealMind(config, ctx) {
       '<div class="panel narrow"><h3>Recipe library</h3><div data-x="recipes"></div></div>';
 
     const q = (x) => el.querySelector('[data-x="' + x + '"]');
+    const upgradeBtn = el.querySelector('[data-x="upgrade"]');
+    if (upgradeBtn) upgradeBtn.addEventListener('click', () => ctx.pro && ctx.pro.openCheckout());
 
     async function finishCard(data, source, url) {
       const title = String(data.title || '').trim();
